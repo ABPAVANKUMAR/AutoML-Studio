@@ -1,0 +1,29 @@
+﻿# Python
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Temporary backups and scripts
+app_backup*.py
+app_before_custom_theme.py
+integrate_*.py
+update_imports.py
+apply_theme.py
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Logs
+*.log
+
+# Internal backup modules
+**/*_backup*.py

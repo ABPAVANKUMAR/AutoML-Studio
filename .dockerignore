@@ -1,0 +1,10 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+app_backup*.py
+integrate_*.py
+update_imports.py
+apply_theme.py
+
+**/*_backup*.py
