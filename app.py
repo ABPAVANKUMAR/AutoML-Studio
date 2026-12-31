@@ -38,141 +38,93 @@ st.set_page_config(
 )
 
 
-# AUTOML_CUSTOM_THEME_V1
+from pathlib import Path as _Path
+_css = _Path(__file__).with_name("premium_theme.css").read_text(encoding="utf-8")
+
+st.markdown(_css, unsafe_allow_html=True)
+
+import streamlit.components.v1 as components
+
 st.markdown("""
-<style>
-.stApp {
-    background:
-        radial-gradient(ellipse at 8% 5%, rgba(79, 70, 229, 0.20), transparent 34%),
-        radial-gradient(ellipse at 92% 12%, rgba(14, 165, 233, 0.14), transparent 30%),
-        linear-gradient(135deg, #080d1b 0%, #10172a 48%, #11112a 100%);
-    color: #e8edf8;
-}
-
-[data-testid="stHeader"] {
-    background: rgba(8, 13, 27, 0.78);
-}
-
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #10182d 0%, #15132d 100%);
-    border-right: 1px solid rgba(148, 163, 184, 0.15);
-}
-
-.block-container {
-    padding-top: 2.2rem;
-    padding-bottom: 3rem;
-    max-width: 1500px;
-}
-
-h1, h2, h3 {
-    color: #f4f7ff !important;
-    letter-spacing: -0.025em;
-}
-
-h1 {
-    font-weight: 800 !important;
-}
-
-p, label, [data-testid="stCaptionContainer"] {
-    color: #c2cce0;
-}
-
-[data-testid="stMetric"] {
-    background: linear-gradient(145deg, rgba(30, 41, 68, 0.88), rgba(23, 29, 53, 0.82));
-    border: 1px solid rgba(129, 140, 248, 0.20);
-    border-radius: 16px;
-    padding: 18px 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
-}
-
-[data-testid="stMetricLabel"] {
-    color: #aab8d2 !important;
-}
-
-[data-testid="stMetricValue"] {
-    color: #f8fafc !important;
-    font-weight: 750;
-}
-
-[data-testid="stVerticalBlockBorderWrapper"] {
-    border-color: rgba(148, 163, 184, 0.18);
-    border-radius: 16px;
-}
-
-.stButton > button,
-.stDownloadButton > button {
-    background: linear-gradient(100deg, #635bdb, #3979e8);
-    color: white;
-    border: 0;
-    border-radius: 10px;
-    min-height: 42px;
-    font-weight: 650;
-    transition: all 0.2s ease;
-}
-
-.stButton > button:hover,
-.stDownloadButton > button:hover {
-    border: 1px solid #9ba7ff;
-    color: white;
-    filter: brightness(1.12);
-    transform: translateY(-1px);
-}
-
-[data-testid="stFileUploader"] section {
-    background: rgba(30, 41, 68, 0.55);
-    border: 1px dashed rgba(129, 140, 248, 0.55);
-    border-radius: 14px;
-}
-
-[data-testid="stDataFrame"],
-[data-testid="stTable"] {
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-[data-baseweb="select"] > div,
-[data-baseweb="input"] > div,
-[data-baseweb="textarea"] > div {
-    background: rgba(24, 34, 57, 0.9);
-    border-color: rgba(129, 140, 248, 0.28);
-    border-radius: 9px;
-}
-
-hr {
-    border-color: rgba(148, 163, 184, 0.16);
-}
-
-[data-testid="stAlert"] {
-    border-radius: 12px;
-}
-
-footer {
-    visibility: hidden;
-}
-
-@media (max-width: 768px) {
-    .block-container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-}
-</style>
+<div class="app-brand-row">
+  <div class="brand-mark">A</div>
+  <div>
+    <div class="brand-name">AutoML <span>Studio</span></div>
+    <div class="brand-kicker">INTELLIGENT MACHINE LEARNING WORKSPACE</div>
+  </div>
+  <div class="brand-status"><span></span> WORKSPACE READY</div>
+</div>
 """, unsafe_allow_html=True)
 
+hero_left, hero_right = st.columns([1.12, 0.88], gap="large")
 
-st.title("🧠 AutoML Studio")
-st.caption("Intelligent Automated Machine Learning Platform")
+with hero_left:
+    st.markdown("""
+    <div class="hero-copy">
+      <div class="hero-eyebrow">AUTOMATED MACHINE LEARNING</div>
+      <h1>Turn your data into<br><span>intelligent decisions.</span></h1>
+      <p>Explore datasets, train and compare models, and uncover meaningful
+      patterns through one streamlined machine-learning workspace.</p>
+      <div class="hero-pills">
+        <span>Dataset intelligence</span><span>Model discovery</span><span>Insights</span>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.markdown('<div class="upload-heading">START WITH YOUR DATASET</div>', unsafe_allow_html=True)
+    uploaded_file = st.file_uploader(
+        "Drop a CSV dataset here or browse files",
+        type=["csv"],
+        help="Upload a CSV file with at least two columns."
+    )
+    if uploaded_file is None:
+        st.caption("CSV files supported · Your existing analysis runs locally in this app.")
 
-st.header("📂 Upload your dataset")
-
-uploaded_file = st.file_uploader(
-    "Upload a CSV file",
-    type=["csv"]
-)
+with hero_right:
+    components.html("""
+    <!DOCTYPE html>
+    <html><head><style>
+      *{box-sizing:border-box}
+      html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+      .scene{height:286px;width:100%;position:relative;border:1px solid rgba(113,137,220,.20);
+        border-radius:24px;background:radial-gradient(circle at 50% 48%,rgba(82,111,231,.16),transparent 56%),
+        linear-gradient(145deg,#f8fbff,#edf3ff 55%,#f7f4ff);overflow:hidden}
+      .scene:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(83,111,194,.07) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(83,111,194,.07) 1px,transparent 1px);background-size:28px 28px;
+        mask-image:radial-gradient(ellipse at center,#000 25%,transparent 82%)}
+      .orbit{position:absolute;width:210px;height:210px;border:1px solid rgba(88,112,210,.20);border-radius:50%;
+        left:50%;top:48%;transform:translate(-50%,-50%);animation:spin 24s linear infinite}
+      .orbit.two{width:270px;height:120px;transform:translate(-50%,-50%) rotate(-28deg);animation:spin 18s linear infinite reverse}
+      .core{position:absolute;left:50%;top:48%;width:74px;height:74px;transform:translate(-50%,-50%);
+        border-radius:23px;background:linear-gradient(145deg,#5368e8,#24b8d2);box-shadow:0 12px 34px rgba(73,99,218,.30);
+        display:grid;place-items:center;color:white;font:700 25px Inter,Arial;animation:breathe 3s ease-in-out infinite}
+      .core:after{content:"";position:absolute;inset:-9px;border:1px solid rgba(76,110,224,.30);border-radius:29px;animation:ring 3s ease-out infinite}
+      .node{position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #6578e9;
+        box-shadow:0 0 0 5px rgba(101,120,233,.10),0 0 18px rgba(64,137,220,.35);animation:bob 4s ease-in-out infinite}
+      .n1{left:20%;top:26%}.n2{right:18%;top:24%;animation-delay:-1s}.n3{left:16%;bottom:22%;animation-delay:-2s}
+      .n4{right:20%;bottom:20%;animation-delay:-.5s}.n5{left:48%;top:9%;animation-delay:-1.7s}
+      .wire{position:absolute;height:1px;transform-origin:left center;background:linear-gradient(90deg,rgba(89,112,224,.08),rgba(48,176,207,.75),rgba(89,112,224,.08))}
+      .w1{width:145px;left:23%;top:31%;transform:rotate(18deg)}.w2{width:145px;left:53%;top:30%;transform:rotate(145deg)}
+      .w3{width:150px;left:22%;top:73%;transform:rotate(-22deg)}.w4{width:145px;left:53%;top:65%;transform:rotate(-145deg)}
+      .label{position:absolute;font:600 10px Inter,Arial;letter-spacing:1.5px;color:#7181ad}
+      .l1{left:20px;top:18px}.l2{right:20px;bottom:18px}
+      .spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#21b9d1;box-shadow:0 0 10px #21b9d1;animation:travel 4s linear infinite}
+      .s1{left:23%;top:31%}.s2{right:22%;top:29%;animation-delay:-1.3s}.s3{left:23%;bottom:27%;animation-delay:-2.4s}
+      @keyframes spin{to{rotate:360deg}}@keyframes breathe{50%{transform:translate(-50%,-50%) scale(1.07)}}
+      @keyframes ring{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+      @keyframes bob{50%{translate:0 -8px}}@keyframes travel{0%{opacity:0;translate:0 0}20%{opacity:1}100%{opacity:0;translate:65px 24px}}
+      @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+    </style></head><body>
+      <div class="scene"><div class="label l1">NEURAL SYSTEM / 01</div><div class="label l2">LEARN · ANALYZE · PREDICT</div>
+      <div class="orbit"></div><div class="orbit two"></div>
+      <div class="wire w1"></div><div class="wire w2"></div><div class="wire w3"></div><div class="wire w4"></div>
+      <div class="node n1"></div><div class="node n2"></div><div class="node n3"></div><div class="node n4"></div><div class="node n5"></div>
+      <div class="spark s1"></div><div class="spark s2"></div><div class="spark s3"></div>
+      <div class="core">AI</div></div>
+    </body></html>
+    """, height=300, scrolling=False)
 
 if uploaded_file is None:
-    st.info("Upload a CSV file to begin.")
+    st.info("Upload a CSV file to begin your analysis.")
     st.stop()
 
 try:
@@ -189,7 +141,7 @@ try:
     duplicate_rows = int(df.duplicated().sum())
     quality_score = 100 * (1 - missing_total / df.size)
 
-    st.header("📊 Dataset Overview")
+    st.header(" Dataset Overview")
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total Rows", len(df))
@@ -197,7 +149,7 @@ try:
     c3.metric("Missing Values", missing_total)
     c4.metric("Duplicate Rows", duplicate_rows)
 
-    st.header("🔍 Dataset Preview")
+    st.header(" Dataset Preview")
     st.dataframe(df.head(10), use_container_width=True)
 
     numeric_cols = df.select_dtypes(
@@ -312,7 +264,7 @@ try:
                 for item in result["results"]
             ])
 
-        st.subheader("📊 Performance Comparison")
+        st.subheader(" Performance Comparison")
         st.dataframe(comparison, use_container_width=True)
 
         st.download_button(
@@ -376,7 +328,7 @@ try:
             mime="text/csv"
         )
 
-        st.subheader("📊 Test vs Cross-Validation Performance")
+        st.subheader(" Test vs Cross-Validation Performance")
 
         chart_df = insights_df.dropna(
             subset=["Test Score", "Cross-Validation Score"]
@@ -419,7 +371,7 @@ try:
         else:
             st.info("Cross-validation comparison is unavailable.")
 
-        st.subheader("🧠 Automated Model Insights")
+        st.subheader(" Automated Model Insights")
 
         top_row = ranked_df.iloc[0]
         st.success(
@@ -721,7 +673,7 @@ try:
                             ascending=False
                         )
 
-                        st.subheader("📊 Prediction Confidence")
+                        st.subheader(" Prediction Confidence")
                         st.dataframe(
                             probability_df,
                             use_container_width=True
@@ -848,7 +800,7 @@ try:
                                 key="automl_batch_predictions_download"
                             )
 
-                            st.subheader("📊 Prediction Distribution")
+                            st.subheader(" Prediction Distribution")
 
                             fig, ax = plt.subplots(figsize=(9, 5))
 
