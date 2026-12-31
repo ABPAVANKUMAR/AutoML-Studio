@@ -182,6 +182,285 @@ try:
 
     st.dataframe(missing_table, use_container_width=True)
 
+    # ================= AUTO EDA STUDIO =================
+    st.markdown("""
+    <style>
+    .eda-heading {
+        font-size:27px;font-weight:750;color:#273b83;
+        margin:25px 0 8px;
+    }
+    .eda-subtitle {color:#71809b;margin-bottom:20px}
+    div[data-testid="stMetric"] {
+        background:linear-gradient(135deg,#ffffff,#f1f5ff);
+        border:1px solid #e2e9fa;border-radius:14px;
+        padding:15px;transition:transform .25s,box-shadow .25s;
+    }
+    div[data-testid="stMetric"]:hover {
+        transform:translateY(-4px);
+        box-shadow:0 10px 25px rgba(65,91,170,.12);
+    }
+    .stButton button {transition:all .2s ease}
+    .stButton button:hover {transform:translateY(-2px)}
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<div class="eda-heading">Exploratory Data Analysis Studio</div>', unsafe_allow_html=True)
+    st.markdown('<div class="eda-subtitle">Explore, clean, visualize and understand your dataset through 12 interactive experiments.</div>', unsafe_allow_html=True)
+
+    if "eda_cleaned_df" not in st.session_state or st.session_state.get("eda_source_name") != uploaded_file.name:
+        st.session_state["eda_cleaned_df"] = df.copy()
+        st.session_state["eda_source_name"] = uploaded_file.name
+
+    edf = st.session_state["eda_cleaned_df"]
+    numeric = edf.select_dtypes(include="number").columns.tolist()
+    categorical = edf.select_dtypes(exclude="number").columns.tolist()
+
+    nav = st.radio(
+        "WORKSPACE NAVIGATION",
+        ["Overview", "Dataset Explorer", "Statistics", "Data Quality",
+         "Cleaning", "Duplicates", "Filtering", "Grouping",
+         "Outliers", "Bar & Pie", "Line & Scatter", "Correlation", "EDA Report"],
+        horizontal=True,
+        key="eda_navigation"
+    )
+
+    st.divider()
+
+    # EXPERIMENT 1
+    if nav == "Overview":
+        st.subheader("Dataset Overview")
+        a,b,c,d = st.columns(4)
+        a.metric("Rows",len(edf))
+        b.metric("Columns",len(edf.columns))
+        c.metric("Missing values",int(edf.isna().sum().sum()))
+        d.metric("Duplicate rows",int(edf.duplicated().sum()))
+        st.progress(max(0,min(1,float(edf.notna().sum().sum()/max(1,edf.size)))))
+        st.caption("Dataset completeness")
+        st.dataframe(edf.head(10),use_container_width=True)
+        st.write("Numerical features:",numeric)
+        st.write("Categorical features:",categorical)
+
+    elif nav == "Dataset Explorer":
+        st.subheader("Experiment 1 — Dataset Exploration")
+        view = st.selectbox("Choose dataset inspection",["First 5 rows","First 10 rows","Last 5 rows","All records","Column information","Data types","Dataset shape"])
+        if view == "First 5 rows": st.dataframe(edf.head(),use_container_width=True)
+        elif view == "First 10 rows": st.dataframe(edf.head(10),use_container_width=True)
+        elif view == "Last 5 rows": st.dataframe(edf.tail(),use_container_width=True)
+        elif view == "All records": st.dataframe(edf,use_container_width=True)
+        elif view == "Column information":
+            st.dataframe(pd.DataFrame({"Column":edf.columns,"Data Type":edf.dtypes.astype(str).values,"Non-null":edf.notna().sum().values,"Null":edf.isna().sum().values}),use_container_width=True)
+        elif view == "Data types": st.write(edf.dtypes)
+        else: st.write({"Rows":len(edf),"Columns":len(edf.columns),"Shape":edf.shape})
+        st.subheader("Complete statistical description")
+        st.dataframe(edf.describe(include="all").transpose(),use_container_width=True)
+
+    # EXPERIMENT 2
+    elif nav == "Statistics":
+        st.subheader("Experiment 2 — Statistical Analysis")
+        if numeric:
+            selected = st.multiselect("Select numerical columns",numeric,default=numeric)
+            if selected:
+                stats = edf[selected].agg(["mean","median","std","min","max"]).T
+                stats["mode"] = [edf[col].mode().iloc[0] if not edf[col].mode().empty else None for col in selected]
+                st.dataframe(stats,use_container_width=True)
+                col = st.selectbox("Visualize numerical distribution",selected)
+                fig,ax = plt.subplots(figsize=(9,4))
+                edf[col].dropna().hist(bins=25,ax=ax)
+                ax.set_title(f"Distribution of {col}")
+                st.pyplot(fig)
+                plt.close(fig)
+        else: st.info("No numerical columns detected.")
+
+    # EXPERIMENT 3
+    elif nav == "Data Quality":
+        st.subheader("Experiment 3 — Data Quality Analysis")
+        quality = pd.DataFrame({
+            "Column":edf.columns,
+            "Data Type":edf.dtypes.astype(str).values,
+            "Missing":edf.isna().sum().values,
+            "Missing %":(edf.isna().mean()*100).round(2).values,
+            "Unique Values":edf.nunique().values
+        })
+        st.dataframe(quality,use_container_width=True)
+        st.metric("Completeness",f"{100*edf.notna().sum().sum()/max(1,edf.size):.2f}%")
+        st.bar_chart(quality.set_index("Column")["Missing"])
+
+    # EXPERIMENT 4
+    elif nav == "Cleaning":
+        st.subheader("Experiment 4 — Data Cleaning")
+        st.info("Cleaning operations update a separate working dataset. Your original upload remains unchanged.")
+        method = st.selectbox("Cleaning method",["Fill with mean","Fill with median","Fill with mode","Drop incomplete rows"])
+        columns = st.multiselect("Select columns",edf.columns.tolist(),default=edf.columns.tolist())
+        if st.button("Apply Cleaning",type="primary"):
+            cleaned = edf.copy()
+            for col in columns:
+                if method == "Fill with mean" and pd.api.types.is_numeric_dtype(cleaned[col]):
+                    cleaned[col] = cleaned[col].fillna(cleaned[col].mean())
+                elif method == "Fill with median" and pd.api.types.is_numeric_dtype(cleaned[col]):
+                    cleaned[col] = cleaned[col].fillna(cleaned[col].median())
+                elif method == "Fill with mode" and not cleaned[col].mode().empty:
+                    cleaned[col] = cleaned[col].fillna(cleaned[col].mode().iloc[0])
+                elif method == "Drop incomplete rows":
+                    cleaned = cleaned.dropna(subset=columns)
+            st.session_state["eda_cleaned_df"] = cleaned
+            st.success("Cleaning operation completed.")
+            st.rerun()
+        st.write("Remaining missing values:",int(edf.isna().sum().sum()))
+        st.download_button("Download cleaned CSV",edf.to_csv(index=False).encode("utf-8"),"cleaned_dataset.csv","text/csv")
+
+    # EXPERIMENT 5
+    elif nav == "Duplicates":
+        st.subheader("Experiment 5 — Duplicate Detection")
+        duplicates = edf[edf.duplicated(keep=False)]
+        st.metric("Duplicate records",int(edf.duplicated().sum()))
+        st.dataframe(duplicates,use_container_width=True)
+        if st.button("Remove Duplicate Records",type="primary"):
+            st.session_state["eda_cleaned_df"] = edf.drop_duplicates().reset_index(drop=True)
+            st.success("Duplicates removed.")
+            st.rerun()
+
+    # EXPERIMENT 6
+    elif nav == "Filtering":
+        st.subheader("Experiment 6 — Filtering and Sorting")
+        column = st.selectbox("Column",edf.columns.tolist())
+        if pd.api.types.is_numeric_dtype(edf[column]):
+            operation = st.selectbox("Condition",[">","<","=",">=","<="])
+            value = st.number_input("Value",value=float(edf[column].median()) if edf[column].notna().any() else 0.0)
+            conditions = {">":edf[column]>value,"<":edf[column]<value,"=":edf[column]==value,">=":edf[column]>=value,"<=":edf[column]<=value}
+            filtered = edf[conditions[operation]]
+        else:
+            values = edf[column].dropna().unique().tolist()
+            selected_value = st.selectbox("Select category",values)
+            filtered = edf[edf[column] == selected_value]
+        sort_col = st.selectbox("Sort results by",edf.columns.tolist(),key="eda_sort")
+        ascending = st.checkbox("Ascending order",True)
+        filtered = filtered.sort_values(sort_col,ascending=ascending)
+        st.metric("Matching records",len(filtered))
+        st.dataframe(filtered,use_container_width=True)
+        st.download_button("Download filtered CSV",filtered.to_csv(index=False).encode(),"filtered_dataset.csv","text/csv")
+
+    # EXPERIMENT 7
+    elif nav == "Grouping":
+        st.subheader("Experiment 7 — Grouping and Aggregation")
+        if categorical and numeric:
+            group_col = st.selectbox("Grouping column",categorical)
+            value_col = st.selectbox("Numerical column",numeric)
+            operations = st.multiselect("Aggregations",["mean","sum","min","max","count","median"],default=["mean","sum","count"])
+            if operations:
+                grouped = edf.groupby(group_col,dropna=False)[value_col].agg(operations)
+                st.dataframe(grouped,use_container_width=True)
+                st.bar_chart(grouped)
+        else: st.info("Grouping requires categorical and numerical columns.")
+
+    # EXPERIMENT 8
+    elif nav == "Outliers":
+        st.subheader("Experiment 8 — Outlier Detection")
+        if numeric:
+            col = st.selectbox("Numerical feature",numeric)
+            series = edf[col].dropna()
+            q1,q3 = series.quantile([.25,.75])
+            iqr = q3-q1
+            low,high = q1-1.5*iqr,q3+1.5*iqr
+            outliers = edf[(edf[col]<low)|(edf[col]>high)]
+            a,b,c = st.columns(3)
+            a.metric("Lower threshold",round(float(low),3))
+            b.metric("Upper threshold",round(float(high),3))
+            c.metric("Outliers",len(outliers))
+            st.dataframe(outliers,use_container_width=True)
+            fig,ax = plt.subplots(figsize=(9,4))
+            ax.boxplot(series)
+            ax.set_title(f"Outlier analysis: {col}")
+            st.pyplot(fig)
+            plt.close(fig)
+        else: st.info("No numerical columns available.")
+
+    # EXPERIMENT 9
+    elif nav == "Bar & Pie":
+        st.subheader("Experiment 9 — Bar and Pie Charts")
+        if categorical:
+            col = st.selectbox("Categorical column",categorical)
+            counts = edf[col].value_counts().head(20)
+            chart = st.selectbox("Chart type",["Bar","Pie"])
+            fig,ax = plt.subplots(figsize=(9,5))
+            if chart == "Bar":
+                counts.plot(kind="bar",ax=ax)
+                ax.set_ylabel("Count")
+            else:
+                counts.plot(kind="pie",autopct="%1.1f%%",ax=ax)
+                ax.set_ylabel("")
+            ax.set_title(f"{chart} chart — {col}")
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+        else: st.info("No categorical columns found.")
+
+    # EXPERIMENT 10
+    elif nav == "Line & Scatter":
+        st.subheader("Experiment 10 — Line and Scatter Plots")
+        if len(numeric)>=2:
+            x = st.selectbox("X axis",numeric)
+            y = st.selectbox("Y axis",[c for c in numeric if c!=x])
+            kind = st.selectbox("Visualization",["Scatter","Line"])
+            fig,ax = plt.subplots(figsize=(10,5))
+            if kind == "Scatter": ax.scatter(edf[x],edf[y],alpha=.65)
+            else: ax.plot(edf[x],edf[y],alpha=.7)
+            ax.set_xlabel(x)
+            ax.set_ylabel(y)
+            ax.set_title(f"{kind}: {x} vs {y}")
+            ax.grid(alpha=.2)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+        else: st.info("At least two numerical columns are required.")
+
+    # EXPERIMENT 11
+    elif nav == "Correlation":
+        st.subheader("Experiment 11 — Correlation Analysis")
+        if len(numeric)>=2:
+            selected = st.multiselect("Select features",numeric,default=numeric)
+            if len(selected)>=2:
+                corr = edf[selected].corr(method="pearson")
+                fig,ax = plt.subplots(figsize=(9,7))
+                im = ax.imshow(corr,cmap="coolwarm",vmin=-1,vmax=1)
+                ax.set_xticks(range(len(selected)))
+                ax.set_yticks(range(len(selected)))
+                ax.set_xticklabels(selected,rotation=45,ha="right")
+                ax.set_yticklabels(selected)
+                for i in range(len(selected)):
+                    for j in range(len(selected)):
+                        ax.text(j,i,f"{corr.iloc[i,j]:.2f}",ha="center",va="center",fontsize=8)
+                fig.colorbar(im,ax=ax)
+                fig.tight_layout()
+                st.pyplot(fig)
+                plt.close(fig)
+                st.dataframe(corr,use_container_width=True)
+        else: st.info("At least two numerical columns are required.")
+
+    # EXPERIMENT 12
+    elif nav == "EDA Report":
+        st.subheader("Experiment 12 — Complete EDA Report")
+        st.write("Automated dataset analysis summary.")
+        st.dataframe(edf.describe(include="all").transpose(),use_container_width=True)
+        missing = pd.DataFrame({"Column":edf.columns,"Missing":edf.isna().sum().values})
+        st.write("Missing value report")
+        st.dataframe(missing,use_container_width=True)
+        st.write("Duplicate records:",int(edf.duplicated().sum()))
+        st.write("Numerical columns:",numeric)
+        st.write("Categorical columns:",categorical)
+        report = (
+            "AUTOML STUDIO - EDA REPORT\n\n"
+            + f"Rows: {len(edf)}\nColumns: {len(edf.columns)}\n"
+            + f"Missing values: {int(edf.isna().sum().sum())}\n"
+            + f"Duplicate rows: {int(edf.duplicated().sum())}\n\n"
+            + edf.describe(include="all").transpose().to_string()
+        )
+        st.download_button("Download EDA Report",report.encode("utf-8"),"EDA_Report.txt","text/plain")
+        st.download_button("Download Dataset CSV",edf.to_csv(index=False).encode("utf-8"),"eda_dataset.csv","text/csv")
+
+    st.divider()
+    st.caption("EDA Workspace | 12 interactive experiments | Powered by Pandas, NumPy and Matplotlib")
+    # =============== END AUTO EDA STUDIO ===============
+
     # Model training
     st.header("🎯 Automated ML Training")
 
@@ -1036,5 +1315,6 @@ except Exception as error:
 
 st.divider()
 st.caption("AutoML Studio | Built with Python and Scikit-learn")
+
 
 
